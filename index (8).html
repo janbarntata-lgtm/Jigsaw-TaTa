@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เกมกดปุ่มแข่งความเร็ว (เมาส์ & คีย์บอร์ด)</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef6fc;
+    --card: #ffffff;
+    --primary: #3d86c6;
+    --primary-hover: #2f6ea5;
+    --accent: #ff9f43;
+    --ok: #2ecc71;
+    --text: #1f3347;
+    --muted: #6b7f93;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 22px;
+    box-shadow: 0 4px 18px rgba(61, 134, 198, 0.12);
+    text-align: center;
+  }
+  h1 { margin: 0 0 6px; color: var(--primary); font-size: 1.8rem; }
+  h2 { margin: 0 0 12px; color: var(--primary); font-size: 1.3rem; }
+  p.sub { margin: 0 0 16px; color: var(--muted); }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  input[type="text"], select {
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 10px 14px;
+    border: 1px solid #c7dbec;
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus {
+    border-color: var(--primary);
+  }
+  .btn-start {
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--ok);
+    color: #fff;
+    cursor: pointer;
+  }
+  .btn-start:hover { filter: brightness(0.95); }
+
+  .stats-bar {
+    display: flex;
+    justify-content: space-around;
+    background: #f4f9fd;
+    padding: 12px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+  .stats-bar span { color: var(--primary); font-size: 1.5rem; }
+
+  /* ปุ่มกลางหน้าจอ */
+  .play-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+  }
+  #tapBtn {
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    border: 0;
+    background: radial-gradient(circle at 30% 30%, #5ea8e6, var(--primary));
+    color: #fff;
+    font-family: inherit;
+    font-size: 2rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 10px 0 #265985, 0 14px 24px rgba(0, 0, 0, 0.2);
+    transition: transform 0.05s, box-shadow 0.05s;
+    user-select: none;
+    outline: none;
+  }
+  #tapBtn:active, #tapBtn.pressed {
+    transform: translateY(8px);
+    box-shadow: 0 2px 0 #265985, 0 4px 10px rgba(0, 0, 0, 0.2);
+  }
+  #tapBtn:disabled {
+    background: #b0c4d6;
+    box-shadow: 0 6px 0 #8fa3b5;
+    cursor: not-allowed;
+  }
+  .hint {
+    margin-top: 16px;
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  kbd {
+    background: #e3eef8;
+    border: 1px solid #c7dbec;
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* ตารางสถิติ */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  th, td {
+    padding: 10px 8px;
+    border-bottom: 1px solid #e3eef8;
+    text-align: center;
+  }
+  th { background: #e3eef8; color: var(--primary); }
+  tr:nth-child(1) td:first-child::before { content: "🥇 "; }
+  tr:nth-child(2) td:first-child::before { content: "🥈 "; }
+  tr:nth-child(3) td:first-child::before { content: "🥉 "; }
+  .btn-clear {
+    margin-top: 12px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    padding: 6px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: #fce4e4;
+    color: #c0392b;
+    cursor: pointer;
+  }
+  .btn-clear:hover { filter: brightness(0.95); }
+  .msg { color: #e74c3c; font-weight: 600; min-height: 1.4em; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- กล่องเล่นเกม -->
+  <div class="card">
+    <h1>⚡ เกมกดปุ่มแข่งความเร็ว</h1>
+    <p class="sub">กดปุ่มกลางจอให้ได้มากที่สุดภายในเวลาที่กำหนด</p>
+
+    <div class="controls">
+      <input type="text" id="playerName" maxlength="25" placeholder="กรอกชื่อผู้เล่น...">
+      <select id="duration">
+        <option value="5">5 วินาที</option>
+        <option value="10" selected>10 วินาที</option>
+        <option value="15">15 วินาที</option>
+        <option value="30">30 วินาที</option>
+      </select>
+      <button class="btn-start" id="btnStart">เริ่มเกม</button>
+    </div>
+
+    <div class="stats-bar">
+      <div>เวลาที่เหลือ<br><span id="timeLeft">10.0</span> วินาที</div>
+      <div>จำนวนที่กด<br><span id="score">0</span> ครั้ง</div>
+      <div>ความเร็ว<br><span id="cps">0.0</span> ครั้ง/วิ</div>
+    </div>
+
+    <div class="play-area">
+      <button id="tapBtn" disabled>กดเริ่มเกม</button>
+      <div class="hint">
+        กดด้วย <b>คลิกเมาส์</b> หรือแป้นพิมพ์ <kbd>Spacebar</kbd> / <kbd>Enter</kbd>
+      </div>
+    </div>
+
+    <div class="msg" id="statusMsg"></div>
+  </div>
+
+  <!-- ตารางสถิติผู้เล่น -->
+  <div class="card">
+    <h2>🏆 ตารางสถิติผู้เล่น (10 อันดับสูงสุด)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>อันดับ</th>
+          <th>ชื่อผู้เล่น</th>
+          <th>จำนวนครั้ง</th>
+          <th>เวลา</th>
+          <th>เฉลี่ย (ครั้ง/วิ)</th>
+          <th>วันที่</th>
+        </tr>
+      </thead>
+      <tbody id="leaderboard">
+        <tr><td colspan="6" style="color:var(--muted)">ยังไม่มีสถิติ</td></tr>
+      </tbody>
+    </table>
+    <button class="btn-clear" id="btnClear">ล้างสถิติทั้งหมด</button>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  let isPlaying = false;
+  let score = 0;
+  let totalTime = 10;
+  let endTime = 0;
+  let timerId = null;
+  let currentName = '';
+
+  const STORAGE_KEY = 'click_game_stats';
+
+  // โหลดและแสดงตารางสถิติ
+  function renderLeaderboard() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    list.sort((a, b) => b.cps - a.cps || b.score - a.score);
+    const top10 = list.slice(0, 10);
+
+    if (!top10.length) {
+      $('leaderboard').innerHTML = '<tr><td colspan="6" style="color:var(--muted)">ยังไม่มีสถิติ</td></tr>';
+      return;
+    }
+
+    $('leaderboard').innerHTML = top10.map((item, i) => `
+      <tr>
+        <td>${i + 1}</td>
+        <td><b>${escapeHtml(item.name)}</b></td>
+        <td>${item.score}</td>
+        <td>${item.duration} วิ</td>
+        <td><b>${item.cps.toFixed(1)}</b></td>
+        <td style="font-size:0.85rem;color:var(--muted)">${item.date}</td>
+      </tr>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+  }
+
+  // บันทึกผลคะแนนลง localStorage
+  function saveResult(name, score, duration) {
+    const cps = score / duration;
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    list.push({
+      name,
+      score,
+      duration,
+      cps,
+      date: new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
+    });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    renderLeaderboard();
+  }
+
+  // เริ่มเกม
+  function startGame() {
+    const name = $('playerName').value.trim();
+    if (!name) {
+      $('statusMsg').textContent = '⚠️ กรุณากรอกชื่อผู้เล่นก่อนเริ่มเกม';
+      $('playerName').focus();
+      return;
+    }
+
+    currentName = name;
+    totalTime = Number($('duration').value);
+    score = 0;
+    isPlaying = true;
+    endTime = performance.now() + totalTime * 1000;
+
+    $('statusMsg').textContent = `กำลังเล่น: ${currentName} — กดให้รัวเลย!`;
+    $('statusMsg').style.color = 'var(--ok)';
+    $('score').textContent = '0';
+    $('cps').textContent = '0.0';
+    $('timeLeft').textContent = totalTime.toFixed(1);
+
+    $('playerName').disabled = true;
+    $('duration').disabled = true;
+    $('btnStart').disabled = true;
+
+    const tapBtn = $('tapBtn');
+    tapBtn.disabled = false;
+    tapBtn.textContent = 'กด!';
+    tapBtn.focus();
+
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      const left = (endTime - performance.now()) / 1000;
+      if (left <= 0) {
+        endGame();
+      } else {
+        $('timeLeft').textContent = left.toFixed(1);
+        const elapsed = totalTime - left;
+        $('cps').textContent = (elapsed > 0 ? (score / elapsed) : 0).toFixed(1);
+      }
+    }, 50);
+  }
+
+  // จบเกม
+  function endGame() {
+    clearInterval(timerId);
+    isPlaying = false;
+
+    const cps = score / totalTime;
+    $('timeLeft').textContent = '0.0';
+    $('cps').textContent = cps.toFixed(1);
+
+    const tapBtn = $('tapBtn');
+    tapBtn.disabled = true;
+    tapBtn.classList.remove('pressed');
+    tapBtn.textContent = 'หมดเวลา!';
+
+    $('playerName').disabled = false;
+    $('duration').disabled = false;
+    $('btnStart').disabled = false;
+
+    $('statusMsg').style.color = 'var(--primary)';
+    $('statusMsg').textContent = `🎉 จบเกม! ${currentName} กดได้ ${score} ครั้ง (${cps.toFixed(1)} ครั้ง/วินาที)`;
+
+    saveResult(currentName, score, totalTime);
+  }
+
+  // ฟังก์ชันนับแต้มเมื่อกดปุ่ม
+  function registerTap() {
+    if (!isPlaying) return;
+    score++;
+    $('score').textContent = score;
+  }
+
+  // อีเวนต์คลิกเมาส์
+  $('tapBtn').addEventListener('mousedown', (e) => {
+    if (e.button === 0) registerTap();
+  });
+
+  // อีเวนต์คีย์บอร์ด (Spacebar หรือ Enter) ป้องกันการกดค้าง (e.repeat)
+  window.addEventListener('keydown', (e) => {
+    if (!isPlaying) return;
+    if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
+      e.preventDefault();
+      $('tapBtn').classList.add('pressed');
+      registerTap();
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      $('tapBtn').classList.remove('pressed');
+    }
+  });
+
+  $('btnStart').addEventListener('click', startGame);
+
+  $('btnClear').addEventListener('click', () => {
+    if (confirm('ต้องการล้างสถิติทั้งหมดใช่ไหม?')) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderLeaderboard();
+    }
+  });
+
+  // โหลดตารางสถิติตอนเปิดหน้าเว็บ
+  renderLeaderboard();
+</script>
+</body>
+</html>
